@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RealDeadline — When is it actually too late?</title>
+  <meta name="description" content="Reconstruct hidden dependencies and backward-schedule your true start dates for scholarships, passports, grants, conferences, visas, and admissions. Works offline without AI or with browser, local (Ollama), and cloud LLMs." />
+  <meta name="theme-color" content="#F7F6F2" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar" role="banner">
+      <div class="topbar-left">
+        <a href="#top" class="brand" id="brand-home" aria-label="RealDeadline home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <rect x="3" y="4" width="18" height="17" rx="3" stroke="currentColor" stroke-width="1.8" />
+              <line x1="3" y1="9" x2="21" y2="9" stroke="currentColor" stroke-width="1.6" />
+              <line x1="8" y1="2.5" x2="8" y2="5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              <line x1="16" y1="2.5" x2="16" y2="5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              <path d="M7.5 15H16.5M7.5 15L10 12.5M7.5 15L10 17.5" stroke="#B23A2E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </span>
+          <span class="brand-text">RealDeadline</span>
+        </a>
+        <div class="case-switcher-wrap">
+          <label for="case-selector" class="sr-only">Active deadline</label>
+          <select id="case-selector" class="case-selector" aria-label="Switch saved deadline"></select>
+          <button type="button" class="btn btn-ghost btn-icon" id="btn-new-case" title="New blank deadline" aria-label="New blank deadline">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <button type="button" class="btn btn-ghost btn-icon" id="btn-delete-case" title="Delete current deadline" aria-label="Delete current deadline">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <span class="save-indicator" id="save-indicator" aria-live="polite">Saved locally</span>
+        <button type="button" class="btn btn-ai-pill" id="btn-open-ai-settings" aria-haspopup="dialog">
+          <span class="ai-dot" id="ai-status-dot" aria-hidden="true"></span>
+          <span id="ai-status-label">Local Parser</span>
+        </button>
+        <div class="dropdown-wrap">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-export-menu" aria-haspopup="true" aria-expanded="false">
+            Export
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="dropdown-menu" id="export-menu" role="menu" hidden>
+            <button type="button" class="dropdown-item" id="btn-export-ics" role="menuitem">Download Calendar (.ics)</button>
+            <button type="button" class="dropdown-item" id="btn-export-json" role="menuitem">Export Data (.json)</button>
+            <label class="dropdown-item dropdown-file" role="menuitem">
+              Import Data (.json)
+              <input type="file" id="input-import-json" accept="application/json,.json" hidden />
+            </label>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Editorial Subhead -->
+    <section class="intro-strip" aria-label="Deadline title and tagline">
+      <div class="intro-title-group">
+        <input
+          type="text"
+          id="deadline-title-input"
+          class="deadline-title-input"
+          value="Merit Scholarship Application"
+          aria-label="Deadline title"
+          placeholder="Name your deadline..."
+        />
+        <p class="intro-tagline">Official dates tell you when doors close. This shows when it is actually too late to start.</p>
+      </div>
+      <div class="intro-controls" aria-label="Schedule settings">
+        <div class="control-field">
+          <label for="input-advertised-date">Advertised deadline</label>
+          <input type="date" id="input-advertised-date" class="input-date" />
+        </div>
+        <div class="control-field control-field-sm">
+          <label for="input-buffer-days">Buffer (days)</label>
+          <input type="number" id="input-buffer-days" class="input-number" min="0" max="60" value="4" />
+        </div>
+        <div class="control-field control-field-toggle">
+          <label for="input-business-days" class="checkbox-label">
+            <input type="checkbox" id="input-business-days" />
+            <span>Business days</span>
+          </label>
+          <span class="control-hint">Skip Sat/Sun</span>
+        </div>
+        <div class="control-field">
+          <label for="input-reference-today">Reference “today”</label>
+          <input type="date" id="input-reference-today" class="input-date input-date-subtle" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Two-Column Workspace -->
+    <main class="workspace" id="top">
+      <!-- Left Column: Intake & Dependency Builder -->
+      <div class="workspace-col workspace-left">
+        <!-- Intake Card -->
+        <section class="panel intake-panel" aria-labelledby="heading-intake">
+          <div class="panel-header">
+            <h2 id="heading-intake" class="panel-title">Import an announcement or start from a template</h2>
+            <span class="panel-meta">PDF, image, email, or text</span>
+          </div>
+
+          <div class="template-row" id="template-chips" role="group" aria-label="Scenario templates"></div>
+
+          <div class="intake-dropzone" id="intake-dropzone">
+            <textarea
+              id="intake-textarea"
+              class="intake-textarea"
+              rows="3"
+              placeholder="Paste a scholarship call, CFP email, grant guideline, or visa checklist — or drop a PDF, screenshot, .eml, or .txt file here..."
+            ></textarea>
+            <div class="intake-actions">
+              <div class="intake-left-actions">
+                <label class="btn btn-secondary btn-sm file-trigger" for="intake-file-input">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  Upload file
+                </label>
+                <input type="file" id="intake-file-input" accept=".txt,.eml,.md,.pdf,image/*" hidden />
+                <span class="attached-file-pill" id="attached-file-pill" hidden>
+                  <span id="attached-file-name"></span>
+                  <button type="button" id="btn-clear-file" aria-label="Remove attached file">&times;</button>
+                </span>
+              </div>
+              <div class="intake-right-actions">
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-load-sample">Try sample text</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-extract">
+                  <span id="btn-extract-label">Analyze &amp; Extract</span>
+                </button>
+              </div>
+            </div>
+            <div class="intake-status" id="intake-status" hidden aria-live="polite"></div>
+          </div>
+        </section>
+
+        <!-- Requirement & Dependency Builder -->
+        <section class="panel tasks-panel" aria-labelledby="heading-tasks">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <h2 id="heading-tasks" class="panel-title">Requirements &amp; dependencies</h2>
+              <span class="count-badge" id="task-count-badge">0</span>
+            </div>
+            <div class="panel-header-actions">
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-confirm-all">Confirm all</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-add-task">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                Add step
+              </button>
+            </div>
+          </div>
+
+          <div class="task-list" id="task-list" role="list"></div>
+
+          <div class="empty-state" id="tasks-empty" hidden>
+            <p>No requirements yet. Pick a template above, paste an announcement, or add your first step.</p>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: RealDeadline Summary & Visual Timeline -->
+      <div class="workspace-col workspace-right">
+        <!-- Hero Verdict Card -->
+        <section class="panel verdict-panel" id="verdict-panel" aria-labelledby="heading-verdict">
+          <div class="verdict-top">
+            <div>
+              <span class="eyebrow" id="heading-verdict">Last safe day to begin</span>
+              <h1 class="verdict-date" id="verdict-start-date">—</h1>
+            </div>
+            <div class="verdict-badge" id="verdict-remaining-badge">—</div>
+          </div>
+          <p class="verdict-explainer" id="verdict-explainer"></p>
+
+          <!-- Signature Summary Table -->
+          <div class="summary-table-wrap">
+            <table class="summary-table" aria-label="RealDeadline milestone summary">
+              <thead>
+                <tr>
+                  <th scope="col">Deadline</th>
+                  <th scope="col">Date</th>
+                  <th scope="col" class="col-note">Detail</th>
+                </tr>
+              </thead>
+              <tbody id="summary-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Visual Backward-Schedule Timeline -->
+        <section class="panel timeline-panel" aria-labelledby="heading-timeline">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <h2 id="heading-timeline" class="panel-title">Backward schedule</h2>
+              <span class="panel-meta" id="timeline-span-label"></span>
+            </div>
+            <div class="legend" aria-label="Timeline legend">
+              <span class="legend-item"><span class="legend-swatch swatch-critical"></span>Critical path</span>
+              <span class="legend-item"><span class="legend-swatch swatch-normal"></span>Flexible</span>
+              <span class="legend-item"><span class="legend-swatch swatch-buffer"></span>Buffer</span>
+            </div>
+          </div>
+          <div class="timeline-scroll" id="timeline-container"></div>
+        </section>
+
+        <!-- Assumptions, Warnings & Critical Path -->
+        <section class="panel notes-panel" aria-labelledby="heading-notes">
+          <div class="panel-header">
+            <h2 id="heading-notes" class="panel-title">Schedule checks &amp; critical path</h2>
+          </div>
+          <div id="schedule-alerts" class="alerts-list"></div>
+          <div id="critical-path-chain" class="critical-chain"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <p>RealDeadline runs 100% locally in your browser. All scheduling math is deterministic — AI is strictly optional for extracting requirements from messy documents.</p>
+      <div class="footer-links">
+        <span id="offline-badge" class="offline-badge">Ready offline</span>
+        <button type="button" class="link-btn" id="btn-footer-ai">Configure AI Providers</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- AI Settings Modal / Drawer -->
+  <div class="modal-backdrop" id="ai-modal-backdrop" hidden>
+    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="ai-modal-title">
+      <div class="modal-header">
+        <div>
+          <h2 id="ai-modal-title" class="modal-title">Extraction Engine &amp; AI Providers</h2>
+          <p class="modal-subtitle">Choose how announcements are parsed into tasks. Date math always stays deterministic.</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-icon" id="btn-close-ai-modal" aria-label="Close settings">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="provider-tabs" role="tablist" aria-label="AI provider categories">
+          <button type="button" class="provider-tab is-active" data-provider="local-rules" role="tab" aria-selected="true">No AI (Local Rules)</button>
+          <button type="button" class="provider-tab" data-provider="browser-ai" role="tab" aria-selected="false">Browser AI</button>
+          <button type="button" class="provider-tab" data-provider="ollama" role="tab" aria-selected="false">Local Server (Ollama)</button>
+          <button type="button" class="provider-tab" data-provider="cloud-api" role="tab" aria-selected="false">Cloud LLM APIs</button>
+        </div>
+
+        <!-- Tab 1: Local Rules -->
+        <div class="provider-pane" data-pane="local-rules">
+          <div class="callout-box">
+            <strong>Always available, offline, zero cost.</strong>
+            <p>Uses deterministic regex and keyword heuristics to detect dates, processing durations (e.g., <em>"takes seven days"</em>, <em>"5 business days"</em>), common requirement nouns, and sequencing clauses (<em>"before X can be requested"</em>). Works completely offline and never sends your document anywhere.</p>
+          </div>
+          <label class="checkbox-label mt-12">
+            <input type="checkbox" id="chk-auto-fallback" checked />
+            <span>Automatically fall back to Local Rules if a selected AI provider fails or is offline</span>
+          </label>
+        </div>
+
+        <!-- Tab 2: Browser Embedded AI -->
+        <div class="provider-pane" data-pane="browser-ai" hidden>
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="select-browser-ai-mode">Browser AI Runtime</label>
+              <select id="select-browser-ai-mode" class="input-select">
+                <option value="prompt-api">Chrome Built-in AI (Prompt API / Gemini Nano)</option>
+                <option value="webllm">WebLLM / In-Browser WebGPU (Open Source)</option>
+              </select>
+            </div>
+            <div class="form-field" id="browser-ai-webllm-model-wrap" hidden>
+              <label for="select-webllm-model">WebLLM Model (downloads once to browser cache)</label>
+              <select id="select-webllm-model" class="input-select">
+                <option value="Llama-3.2-1B-Instruct-q4f16_1-MLC">Llama 3.2 1B Instruct (~880 MB, fastest)</option>
+                <option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC">Qwen 2.5 1.5B Instruct (~1.1 GB, balanced)</option>
+                <option value="Phi-3.5-mini-instruct-q4f16_1-MLC">Phi 3.5 Mini Instruct (~2.2 GB, stronger JSON)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="capability-card" id="browser-ai-status-card">
+            <div class="capability-row">
+              <span class="capability-label">Browser Prompt API</span>
+              <span class="status-chip" id="cap-prompt-api">Checking...</span>
+            </div>
+            <div class="capability-row">
+              <span class="capability-label">WebGPU Support</span>
+              <span class="status-chip" id="cap-webgpu">Checking...</span>
+            </div>
+            <div class="capability-note" id="browser-ai-help"></div>
+          </div>
+
+          <div class="modal-inline-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-check-browser-ai">Re-check capabilities</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-test-browser-ai">Test Browser AI</button>
+          </div>
+        </div>
+
+        <!-- Tab 3: Local AI Server (Ollama / LM Studio / LocalAI) -->
+        <div class="provider-pane" data-pane="ollama" hidden>
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="select-local-server-type">Server Format</label>
+              <select id="select-local-server-type" class="input-select">
+                <option value="ollama">Ollama (native /api/chat &amp; /api/tags)</option>
+                <option value="openai-compatible">LM Studio / llama.cpp / LocalAI (/v1/chat/completions)</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="input-local-base-url">Base URL</label>
+              <input type="url" id="input-local-base-url" class="input-text" placeholder="http://localhost:11434" />
+            </div>
+          </div>
+
+          <div class="form-grid mt-12">
+            <div class="form-field">
+              <label for="input-local-model">Model name</label>
+              <div class="input-with-btn">
+                <input type="text" id="input-local-model" class="input-text" list="local-model-datalist" placeholder="llama3.2, qwen2.5:7b, mistral..." />
+                <datalist id="local-model-datalist"></datalist>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-detect-ollama">Detect models</button>
+              </div>
+            </div>
+            <div class="form-field">
+              <label for="input-local-key">Optional API key</label>
+              <input type="password" id="input-local-key" class="input-text" placeholder="Usually blank for local servers" autocomplete="off" />
+            </div>
+          </div>
+
+          <div class="callout-box callout-subtle mt-12">
+            <strong>CORS note for browser → localhost:</strong>
+            <p>If Ollama blocks browser requests, restart it with <code>OLLAMA_ORIGINS=* ollama serve</code> (or allow this app’s origin). For LM Studio, enable <em>CORS</em> in the Local Server tab.</p>
+          </div>
+          <div class="inline-feedback" id="ollama-feedback" hidden></div>
+        </div>
+
+        <!-- Tab 4: Cloud LLM APIs -->
+        <div class="provider-pane" data-pane="cloud-api" hidden>
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="select-cloud-vendor">Provider</label>
+              <select id="select-cloud-vendor" class="input-select">
+                <option value="openai">OpenAI (GPT-4o / GPT-4.1)</option>
+                <option value="gemini">Google Gemini (Flash / Pro)</option>
+                <option value="anthropic">Anthropic Claude (Sonnet / Haiku)</option>
+                <option value="openrouter">OpenRouter (Multi-model)</option>
+                <option value="custom">Custom OpenAI-Compatible (Groq, DeepSeek, Mistral...)</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="input-cloud-model">Model</label>
+              <input type="text" id="input-cloud-model" class="input-text" placeholder="gpt-4o-mini" />
+            </div>
+          </div>
+
+          <div class="form-field mt-12" id="cloud-endpoint-wrap" hidden>
+            <label for="input-cloud-endpoint">Base URL</label>
+            <input type="url" id="input-cloud-endpoint" class="input-text" placeholder="https://api.openai.com/v1" />
+          </div>
+
+          <div class="form-field mt-12">
+            <label for="input-cloud-key">API Key (stored locally in your browser only)</label>
+            <input type="password" id="input-cloud-key" class="input-text" placeholder="sk-..." autocomplete="off" />
+          </div>
+
+          <div class="callout-box callout-subtle mt-12">
+            <strong>Privacy &amp; security:</strong>
+            <p>Keys are saved strictly in <code>localStorage</code> on this device and sent directly from your browser to the chosen provider endpoint — never to any RealDeadline backend.</p>
+          </div>
+          <div class="inline-feedback" id="cloud-feedback" hidden></div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <span class="modal-footer-hint" id="active-provider-summary"></span>
+        <div class="modal-footer-buttons">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-ai-modal">Cancel</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-save-ai-settings">Save &amp; Use Provider</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Review & Confirm Extracted Plan Modal -->
+  <div class="modal-backdrop" id="review-modal-backdrop" hidden>
+    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="review-modal-title">
+      <div class="modal-header">
+        <div>
+          <h2 id="review-modal-title" class="modal-title">Review Extracted Requirements</h2>
+          <p class="modal-subtitle" id="review-modal-subtitle">Confirm processing-time estimates and dependencies before applying.</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-icon" id="btn-close-review-modal" aria-label="Close review">&times;</button>
+      </div>
+      <div class="modal-body" id="review-modal-body"></div>
+      <div class="modal-footer">
+        <span class="modal-footer-hint" id="review-provider-badge"></span>
+        <div class="modal-footer-buttons">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-review-cancel">Cancel</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-review-merge">Append to current</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-review-replace">Apply &amp; Replace</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,361 @@
+import { addDays, todayISO } from './dateUtils.js';
+
+export const TASK_CATEGORIES = [
+  { id: 'prerequisite', label: 'Prerequisite' },
+  { id: 'document', label: 'Document request' },
+  { id: 'endorsement', label: 'Endorsement / review' },
+  { id: 'prep', label: 'Personal prep' },
+  { id: 'submission', label: 'Submission' },
+];
+
+export const SAMPLE_ANNOUNCEMENT = `National Graduate Merit Scholarship — 2027 Cycle
+Application Portal Closes: March 31, 2027
+
+Required materials:
+- An official university transcript (registrar processing takes 5 days).
+- A faculty recommendation letter (allow 7 days for your recommender).
+- A departmental endorsement signed by the chair (3 days). Note: the official transcript must be obtained before the departmental endorsement can be requested.
+- Personal statement & application assembly (allow 3 days before uploading).
+- Online portal submission & verification (1 day).
+
+Please submit comfortably ahead of the advertised closing date to avoid portal outages.`;
+
+function futureDate(daysAhead) {
+  return addDays(todayISO(), daysAhead, false);
+}
+
+export function createTemplates() {
+  return [
+    {
+      id: 'scholarship',
+      label: 'Scholarship',
+      title: 'Merit Scholarship Application',
+      advertisedDeadline: '2027-03-31',
+      bufferDays: 4,
+      businessDaysOnly: false,
+      tasks: [
+        {
+          id: 'sch-transcript',
+          title: 'Official university transcript',
+          category: 'document',
+          durationDays: 5,
+          dependsOn: [],
+          confirmed: true,
+          note: 'Must be obtained before departmental endorsement can be requested.',
+        },
+        {
+          id: 'sch-endorsement',
+          title: 'Departmental endorsement',
+          category: 'endorsement',
+          durationDays: 3,
+          dependsOn: ['sch-transcript'],
+          confirmed: false,
+          note: 'Chair requires verified transcript first.',
+        },
+        {
+          id: 'sch-rec',
+          title: 'Faculty recommendation letter',
+          category: 'document',
+          durationDays: 7,
+          dependsOn: [],
+          confirmed: false,
+          note: 'Allow generous lead time for recommender.',
+        },
+        {
+          id: 'sch-statement',
+          title: 'Assemble essays & application packet',
+          category: 'prep',
+          durationDays: 4,
+          dependsOn: ['sch-rec', 'sch-endorsement'],
+          confirmed: true,
+          note: 'Final proofreading and attaching signed letters.',
+        },
+        {
+          id: 'sch-submit',
+          title: 'Upload & confirm portal receipt',
+          category: 'submission',
+          durationDays: 1,
+          dependsOn: ['sch-statement'],
+          confirmed: true,
+          note: 'Verify PDF rendering and confirmation email.',
+        },
+      ],
+    },
+    {
+      id: 'passport',
+      label: 'Passport renewal',
+      title: 'Passport Renewal Before Travel',
+      advertisedDeadline: futureDate(65),
+      bufferDays: 7,
+      businessDaysOnly: true,
+      tasks: [
+        {
+          id: 'pp-photo',
+          title: 'Compliant passport photos & address proof',
+          category: 'prerequisite',
+          durationDays: 2,
+          dependsOn: [],
+          confirmed: true,
+        },
+        {
+          id: 'pp-appt',
+          title: 'Appointment booking & biometric visit',
+          category: 'document',
+          durationDays: 7,
+          dependsOn: ['pp-photo'],
+          confirmed: false,
+        },
+        {
+          id: 'pp-police',
+          title: 'Police / identity verification',
+          category: 'endorsement',
+          durationDays: 10,
+          dependsOn: ['pp-appt'],
+          confirmed: false,
+        },
+        {
+          id: 'pp-print',
+          title: 'Printing & courier dispatch',
+          category: 'document',
+          durationDays: 5,
+          dependsOn: ['pp-police'],
+          confirmed: false,
+        },
+        {
+          id: 'pp-visa',
+          title: 'Final travel check-in readiness',
+          category: 'submission',
+          durationDays: 1,
+          dependsOn: ['pp-print'],
+          confirmed: true,
+        },
+      ],
+    },
+    {
+      id: 'conference',
+      label: 'Conference paper',
+      title: 'Conference Paper Submission',
+      advertisedDeadline: futureDate(32),
+      bufferDays: 2,
+      businessDaysOnly: false,
+      tasks: [
+        {
+          id: 'cf-exp',
+          title: 'Freeze experiments & tables',
+          category: 'prep',
+          durationDays: 5,
+          dependsOn: [],
+          confirmed: true,
+        },
+        {
+          id: 'cf-draft',
+          title: 'Complete draft & anonymization check',
+          category: 'prep',
+          durationDays: 6,
+          dependsOn: ['cf-exp'],
+          confirmed: true,
+        },
+        {
+          id: 'cf-coauthor',
+          title: 'Co-author sign-off & feedback',
+          category: 'endorsement',
+          durationDays: 4,
+          dependsOn: ['cf-draft'],
+          confirmed: false,
+        },
+        {
+          id: 'cf-abstract',
+          title: 'Register abstract & author metadata',
+          category: 'prerequisite',
+          durationDays: 2,
+          dependsOn: [],
+          confirmed: true,
+        },
+        {
+          id: 'cf-upload',
+          title: 'Final camera-ready PDF upload',
+          category: 'submission',
+          durationDays: 1,
+          dependsOn: ['cf-coauthor', 'cf-abstract'],
+          confirmed: true,
+        },
+      ],
+    },
+    {
+      id: 'visa',
+      label: 'Travel / Visa',
+      title: 'International Travel Visa Filing',
+      advertisedDeadline: futureDate(50),
+      bufferDays: 5,
+      businessDaysOnly: true,
+      tasks: [
+        {
+          id: 'vs-bank',
+          title: 'Bank statements & employment letter',
+          category: 'document',
+          durationDays: 4,
+          dependsOn: [],
+          confirmed: false,
+        },
+        {
+          id: 'vs-itinerary',
+          title: 'Flight hold, hotel & travel insurance',
+          category: 'prerequisite',
+          durationDays: 2,
+          dependsOn: [],
+          confirmed: true,
+        },
+        {
+          id: 'vs-form',
+          title: 'Complete embassy form & book slot',
+          category: 'prep',
+          durationDays: 5,
+          dependsOn: ['vs-bank', 'vs-itinerary'],
+          confirmed: false,
+        },
+        {
+          id: 'vs-decision',
+          title: 'Embassy processing & passport return',
+          category: 'document',
+          durationDays: 12,
+          dependsOn: ['vs-form'],
+          confirmed: false,
+        },
+      ],
+    },
+    {
+      id: 'grant',
+      label: 'Grant',
+      title: 'Research Grant Proposal',
+      advertisedDeadline: futureDate(48),
+      bufferDays: 5,
+      businessDaysOnly: true,
+      tasks: [
+        {
+          id: 'gr-budget',
+          title: 'Institutional budget draft',
+          category: 'prerequisite',
+          durationDays: 5,
+          dependsOn: [],
+          confirmed: false,
+        },
+        {
+          id: 'gr-letters',
+          title: 'Partner letters of support',
+          category: 'document',
+          durationDays: 8,
+          dependsOn: [],
+          confirmed: false,
+        },
+        {
+          id: 'gr-sro',
+          title: 'Sponsored research office review',
+          category: 'endorsement',
+          durationDays: 6,
+          dependsOn: ['gr-budget'],
+          confirmed: false,
+        },
+        {
+          id: 'gr-pack',
+          title: 'Final narrative & compliance upload',
+          category: 'submission',
+          durationDays: 2,
+          dependsOn: ['gr-sro', 'gr-letters'],
+          confirmed: true,
+        },
+      ],
+    },
+    {
+      id: 'insurance',
+      label: 'Insurance claim',
+      title: 'Medical Insurance Claim Filing',
+      advertisedDeadline: futureDate(30),
+      bufferDays: 3,
+      businessDaysOnly: true,
+      tasks: [
+        {
+          id: 'in-bill',
+          title: 'Itemized hospital bills & discharge summary',
+          category: 'document',
+          durationDays: 5,
+          dependsOn: [],
+          confirmed: false,
+        },
+        {
+          id: 'in-doctor',
+          title: 'Attending physician signed claim form',
+          category: 'endorsement',
+          durationDays: 4,
+          dependsOn: ['in-bill'],
+          confirmed: false,
+        },
+        {
+          id: 'in-scan',
+          title: 'Scan receipts & reconcile policy ID',
+          category: 'prep',
+          durationDays: 2,
+          dependsOn: ['in-doctor'],
+          confirmed: true,
+        },
+        {
+          id: 'in-submit',
+          title: 'Submit claim packet & log tracking #',
+          category: 'submission',
+          durationDays: 1,
+          dependsOn: ['in-scan'],
+          confirmed: true,
+        },
+      ],
+    },
+    {
+      id: 'admission',
+      label: 'School admission',
+      title: 'Graduate School Admission',
+      advertisedDeadline: futureDate(45),
+      bufferDays: 4,
+      businessDaysOnly: false,
+      tasks: [
+        {
+          id: 'ad-score',
+          title: 'Official test score dispatch',
+          category: 'document',
+          durationDays: 10,
+          dependsOn: [],
+          confirmed: false,
+        },
+        {
+          id: 'ad-transcript',
+          title: 'Degree transcript & sealed copy',
+          category: 'document',
+          durationDays: 7,
+          dependsOn: [],
+          confirmed: false,
+        },
+        {
+          id: 'ad-ref',
+          title: 'Three referee submissions',
+          category: 'endorsement',
+          durationDays: 10,
+          dependsOn: [],
+          confirmed: false,
+        },
+        {
+          id: 'ad-sop',
+          title: 'Statement of purpose & CV polish',
+          category: 'prep',
+          durationDays: 5,
+          dependsOn: [],
+          confirmed: true,
+        },
+        {
+          id: 'ad-pay',
+          title: 'Application review & fee payment',
+          category: 'submission',
+          durationDays: 1,
+          dependsOn: ['ad-score', 'ad-transcript', 'ad-ref', 'ad-sop'],
+          confirmed: true,
+        },
+      ],
+    },
+  ];
+}

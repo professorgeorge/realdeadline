@@ -1,0 +1,19 @@
+{
+  "name": "RealDeadline — When is it actually too late?",
+  "short_name": "RealDeadline",
+  "description": "Backward-schedule hidden dependencies for scholarships, passports, visas, conferences, grants, insurance claims, and admissions. Works offline without AI or with browser, local (Ollama), and cloud LLMs.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F7F6F2",
+  "theme_color": "#F7F6F2",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
